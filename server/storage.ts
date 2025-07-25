@@ -72,7 +72,7 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(checkpoints)
       .where(
-        gt(twentyFourHoursAgo, checkpoints.reportedAt)
+        gt(checkpoints.reportedAt, twentyFourHoursAgo)
       );
   }
 }
