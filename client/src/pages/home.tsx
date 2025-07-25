@@ -1,0 +1,154 @@
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { AppHeader } from "@/components/app-header";
+import { MapContainerComponent } from "@/components/map-container";
+import { ReportSheet } from "@/components/report-sheet";
+import { FilterSheet, type FilterOptions } from "@/components/filter-sheet";
+import { AlertDetailSheet } from "@/components/alert-detail-sheet";
+import type { Checkpoint } from "@shared/schema";
+
+export default function Home() {
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const [isAlertDetailOpen, setIsAlertDetailOpen] = useState(false);
+  const [selectedCheckpoint, setSelectedCheckpoint] = useState<Checkpoint | null>(null);
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+  const [filters, setFilters] = useState<FilterOptions>({
+    timeRange: "24h",
+    alertTypes: ["dui", "speed", "general"],
+    distance: 10
+  });
+
+  const { data: checkpoints = [], isLoading } = useQuery<Checkpoint[]>({
+    queryKey: ["/api/checkpoints"],
+  });
+
+  // Calculate distance between two points in miles
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    const R = 3959; // Radius of the Earth in miles
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const distance = R * c;
+    return distance;
+  };
+
+  // Get user location on mount
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation([position.coords.latitude, position.coords.longitude]);
+        },
+        (error) => {
+          console.error('Error getting location:', error);
+          // Fallback to San Francisco coordinates
+          setUserLocation([37.7749, -122.4194]);
+        }
+      );
+    } else {
+      // Fallback to San Francisco coordinates
+      setUserLocation([37.7749, -122.4194]);
+    }
+  }, []);
+
+  // Filter checkpoints based on current filters
+  const filteredCheckpoints = checkpoints.filter((checkpoint) => {
+    // Filter by alert type
+    if (!filters.alertTypes.includes(checkpoint.type)) {
+      return false;
+    }
+
+    // Filter by time range
+    if (filters.timeRange !== "all") {
+      const now = new Date();
+      const checkpointTime = new Date(checkpoint.reportedAt);
+      const timeDiff = now.getTime() - checkpointTime.getTime();
+      
+      switch (filters.timeRange) {
+        case "1h":
+          if (timeDiff > 60 * 60 * 1000) return false;
+          break;
+        case "6h":
+          if (timeDiff > 6 * 60 * 60 * 1000) return false;
+          break;
+        case "24h":
+          if (timeDiff > 24 * 60 * 60 * 1000) return false;
+          break;
+      }
+    }
+
+    // Filter by distance (if user location is available)
+    if (userLocation) {
+      const distance = calculateDistance(
+        userLocation[0],
+        userLocation[1],
+        checkpoint.latitude,
+        checkpoint.longitude
+      );
+      if (distance > filters.distance) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  const handleMarkerClick = (checkpoint: Checkpoint) => {
+    setSelectedCheckpoint(checkpoint);
+    setIsAlertDetailOpen(true);
+  };
+
+  const handleApplyFilters = (newFilters: FilterOptions) => {
+    setFilters(newFilters);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading checkpoints...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <AppHeader 
+        onFilterClick={() => setIsFilterOpen(true)}
+        activeAlertsCount={filteredCheckpoints.length}
+      />
+      
+      <MapContainerComponent
+        checkpoints={filteredCheckpoints}
+        activeAlertsCount={filteredCheckpoints.length}
+        onReportClick={() => setIsReportOpen(true)}
+        onMarkerClick={handleMarkerClick}
+      />
+
+      <FilterSheet
+        isOpen={isFilterOpen}
+        onClose={() => setIsFilterOpen(false)}
+        onApplyFilters={handleApplyFilters}
+      />
+
+      <ReportSheet
+        isOpen={isReportOpen}
+        onClose={() => setIsReportOpen(false)}
+        userLocation={userLocation}
+      />
+
+      <AlertDetailSheet
+        isOpen={isAlertDetailOpen}
+        onClose={() => setIsAlertDetailOpen(false)}
+        checkpoint={selectedCheckpoint}
+      />
+    </div>
+  );
+}
