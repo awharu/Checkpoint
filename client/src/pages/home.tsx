@@ -50,6 +50,11 @@ export default function Home() {
           console.error('Error getting location:', error);
           // Fallback to San Francisco coordinates
           setUserLocation([37.7749, -122.4194]);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 60000
         }
       );
     } else {

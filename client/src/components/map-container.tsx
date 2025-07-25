@@ -59,17 +59,7 @@ interface MapContainerComponentProps {
   onMarkerClick: (checkpoint: Checkpoint) => void;
 }
 
-function LocationControl({ onLocationClick }: { onLocationClick: () => void }) {
-  return (
-    <Button
-      onClick={onLocationClick}
-      className="absolute top-4 right-4 z-[60] bg-white hover:bg-gray-50 text-gray-700 rounded-full w-12 h-12 shadow-lg"
-      size="icon"
-    >
-      <LocateFixed className="h-5 w-5" />
-    </Button>
-  );
-}
+
 
 function MapController({ userLocation }: { userLocation: [number, number] | null }) {
   const map = useMap();
@@ -103,6 +93,11 @@ export function MapContainerComponent({
           console.error('Error getting location:', error);
           // Fallback to San Francisco coordinates
           setUserLocation([37.7749, -122.4194]);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 60000
         }
       );
     } else {
@@ -194,10 +189,18 @@ export function MapContainerComponent({
       </div>
       
       {/* Location button */}
-      <LocationControl onLocationClick={getUserLocation} />
+      <div className="absolute top-4 right-4 z-[50]">
+        <Button
+          onClick={getUserLocation}
+          className="bg-white hover:bg-gray-50 text-gray-700 rounded-full w-12 h-12 shadow-lg border"
+          size="icon"
+        >
+          <LocateFixed className="h-5 w-5" />
+        </Button>
+      </div>
 
       {/* Active alerts counter */}
-      <div className="absolute top-4 left-4 z-[60] bg-white rounded-full px-4 py-2 shadow-md">
+      <div className="absolute top-4 left-4 z-[50] bg-white rounded-full px-4 py-2 shadow-lg border">
         <div className="flex items-center space-x-2">
           <div className="w-3 h-3 bg-alert rounded-full animate-pulse"></div>
           <span className="text-sm font-medium text-gray-900">
@@ -207,13 +210,15 @@ export function MapContainerComponent({
       </div>
 
       {/* Report checkpoint FAB */}
-      <Button
-        onClick={onReportClick}
-        className="fixed bottom-6 right-6 z-[60] bg-alert hover:bg-red-600 text-white rounded-full w-16 h-16 shadow-lg"
-        size="icon"
-      >
-        <Plus className="h-8 w-8" />
-      </Button>
+      <div className="fixed bottom-6 right-6 z-[50]">
+        <Button
+          onClick={onReportClick}
+          className="bg-alert hover:bg-red-600 text-white rounded-full w-16 h-16 shadow-lg"
+          size="icon"
+        >
+          <Plus className="h-8 w-8" />
+        </Button>
+      </div>
     </div>
   );
 }

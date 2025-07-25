@@ -9,7 +9,7 @@ interface AppHeaderProps {
 
 export function AppHeader({ onFilterClick, onMenuClick, activeAlertsCount }: AppHeaderProps) {
   return (
-    <header className="bg-white shadow-md relative z-50">
+    <header className="bg-white shadow-md relative z-[40]">
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
