@@ -148,76 +148,71 @@ export function MapContainerComponent({
   }
 
   return (
-    <div className="relative">
-      <div className="w-full" style={{ height: 'calc(100vh - 64px)' }}>
-        <MapContainer 
-          center={userLocation} 
-          zoom={13} 
-          style={{ height: '100%', width: '100%' }}
-          zoomControl={false}
-        >
-          <TileLayer
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          />
-          
-          <MapController userLocation={userLocation} />
-          
-          {/* User location marker */}
-          <Marker position={userLocation} icon={userIcon} />
-          
-          {/* Checkpoint markers */}
-          {checkpoints.map((checkpoint) => (
-            <Marker
-              key={checkpoint.id}
-              position={[checkpoint.latitude, checkpoint.longitude]}
-              icon={getMarkerIcon(checkpoint.type)}
-              eventHandlers={{
-                click: () => onMarkerClick(checkpoint)
-              }}
-            >
-              <Popup>
-                <div className="p-2">
-                  <h3 className="font-medium capitalize">{checkpoint.type} Checkpoint</h3>
-                  <p className="text-sm text-gray-600">{checkpoint.address}</p>
-                  <p className="text-xs text-gray-500">{formatTimeAgo(new Date(checkpoint.reportedAt))}</p>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MapContainer>
-      </div>
-      
-      {/* Location button */}
-      <div className="absolute top-4 right-4 z-[50]">
-        <Button
+    <div className="relative w-full" style={{ height: 'calc(100vh - 64px)' }}>
+      <MapContainer 
+        center={userLocation} 
+        zoom={13} 
+        style={{ height: '100%', width: '100%' }}
+        zoomControl={false}
+      >
+        <TileLayer
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        />
+        
+        <MapController userLocation={userLocation} />
+        
+        {/* User location marker */}
+        <Marker position={userLocation} icon={userIcon} />
+        
+        {/* Checkpoint markers */}
+        {checkpoints.map((checkpoint) => (
+          <Marker
+            key={checkpoint.id}
+            position={[checkpoint.latitude, checkpoint.longitude]}
+            icon={getMarkerIcon(checkpoint.type)}
+            eventHandlers={{
+              click: () => onMarkerClick(checkpoint)
+            }}
+          >
+            <Popup>
+              <div className="p-2">
+                <h3 className="font-medium capitalize">{checkpoint.type} Checkpoint</h3>
+                <p className="text-sm text-gray-600">{checkpoint.address}</p>
+                <p className="text-xs text-gray-500">{formatTimeAgo(new Date(checkpoint.reportedAt))}</p>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+
+      {/* Map Overlay Controls */}
+      <div className="absolute inset-0 pointer-events-none">
+        {/* Location button */}
+        <button
           onClick={getUserLocation}
-          className="bg-white hover:bg-gray-50 text-gray-700 rounded-full w-12 h-12 shadow-lg border"
-          size="icon"
+          className="absolute top-4 right-4 pointer-events-auto bg-white hover:bg-gray-50 text-gray-700 rounded-full w-12 h-12 shadow-lg border border-gray-200 flex items-center justify-center transition-colors"
         >
           <LocateFixed className="h-5 w-5" />
-        </Button>
-      </div>
+        </button>
 
-      {/* Active alerts counter */}
-      <div className="absolute top-4 left-4 z-[50] bg-white rounded-full px-4 py-2 shadow-lg border">
-        <div className="flex items-center space-x-2">
-          <div className="w-3 h-3 bg-alert rounded-full animate-pulse"></div>
-          <span className="text-sm font-medium text-gray-900">
-            {activeAlertsCount} Active
-          </span>
+        {/* Active alerts counter */}
+        <div className="absolute top-4 left-4 pointer-events-auto bg-white rounded-full px-4 py-2 shadow-lg border border-gray-200">
+          <div className="flex items-center space-x-2">
+            <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+            <span className="text-sm font-medium text-gray-900">
+              {activeAlertsCount} Active
+            </span>
+          </div>
         </div>
-      </div>
 
-      {/* Report checkpoint FAB */}
-      <div className="fixed bottom-6 right-6 z-[50]">
-        <Button
+        {/* Report checkpoint FAB */}
+        <button
           onClick={onReportClick}
-          className="bg-alert hover:bg-red-600 text-white rounded-full w-16 h-16 shadow-lg"
-          size="icon"
+          className="absolute bottom-6 right-6 pointer-events-auto bg-red-500 hover:bg-red-600 text-white rounded-full w-16 h-16 shadow-lg flex items-center justify-center transition-colors"
         >
           <Plus className="h-8 w-8" />
-        </Button>
+        </button>
       </div>
     </div>
   );
