@@ -1,5 +1,7 @@
-import { type Checkpoint, type InsertCheckpoint } from "@shared/schema";
+import { type Checkpoint, type InsertCheckpoint, checkpoints } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, and, gt } from "drizzle-orm";
 
 export interface IStorage {
   getCheckpoints(): Promise<Checkpoint[]>;
@@ -10,128 +12,69 @@ export interface IStorage {
   deleteExpiredCheckpoints(): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private checkpoints: Map<string, Checkpoint>;
-
-  constructor() {
-    this.checkpoints = new Map();
-    
-    // Add some sample data for demonstration
-    const sampleCheckpoints: Checkpoint[] = [
-      {
-        id: randomUUID(),
-        type: "dui",
-        latitude: 37.7849,
-        longitude: -122.4094,
-        address: "Highway 101 Southbound near Exit 42",
-        description: "Multiple police vehicles conducting sobriety checks. Causing traffic delays.",
-        reportedAt: new Date(Date.now() - 23 * 60 * 1000), // 23 minutes ago
-        confirmations: 8,
-        denials: 1,
-        isActive: "true"
-      },
-      {
-        id: randomUUID(),
-        type: "speed",
-        latitude: 37.7649,
-        longitude: -122.4294,
-        address: "Market Street near 5th Avenue",
-        description: "Speed enforcement with radar gun",
-        reportedAt: new Date(Date.now() - 60 * 60 * 1000), // 1 hour ago
-        confirmations: 5,
-        denials: 0,
-        isActive: "true"
-      },
-      {
-        id: randomUUID(),
-        type: "general",
-        latitude: 37.7549,
-        longitude: -122.4394,
-        address: "Mission Street intersection",
-        description: "General police presence, routine traffic stop",
-        reportedAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-        confirmations: 3,
-        denials: 0,
-        isActive: "true"
-      },
-      {
-        id: randomUUID(),
-        type: "dui",
-        latitude: 37.7949,
-        longitude: -122.3994,
-        address: "Bay Bridge approach",
-        description: "DUI checkpoint setup, multiple lanes affected",
-        reportedAt: new Date(Date.now() - 45 * 60 * 1000), // 45 minutes ago
-        confirmations: 12,
-        denials: 2,
-        isActive: "true"
-      }
-    ];
-
-    sampleCheckpoints.forEach(checkpoint => {
-      this.checkpoints.set(checkpoint.id, checkpoint);
-    });
-  }
-
+export class DatabaseStorage implements IStorage {
   async getCheckpoints(): Promise<Checkpoint[]> {
-    return Array.from(this.checkpoints.values());
+    return await db.select().from(checkpoints);
   }
 
   async getActiveCheckpoints(): Promise<Checkpoint[]> {
-    const now = new Date();
-    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     
-    return Array.from(this.checkpoints.values()).filter(
-      checkpoint => 
-        checkpoint.isActive === "true" && 
-        checkpoint.reportedAt > twentyFourHoursAgo
-    );
+    return await db.select()
+      .from(checkpoints)
+      .where(
+        and(
+          eq(checkpoints.isActive, "true"),
+          gt(checkpoints.reportedAt, twentyFourHoursAgo)
+        )
+      );
   }
 
   async getCheckpointById(id: string): Promise<Checkpoint | undefined> {
-    return this.checkpoints.get(id);
+    const [checkpoint] = await db.select().from(checkpoints).where(eq(checkpoints.id, id));
+    return checkpoint || undefined;
   }
 
   async createCheckpoint(insertCheckpoint: InsertCheckpoint): Promise<Checkpoint> {
-    const id = randomUUID();
-    const checkpoint: Checkpoint = {
-      ...insertCheckpoint,
-      id,
-      reportedAt: new Date(),
-      confirmations: 0,
-      denials: 0,
-      isActive: "true"
-    };
-    this.checkpoints.set(id, checkpoint);
+    const [checkpoint] = await db
+      .insert(checkpoints)
+      .values(insertCheckpoint)
+      .returning();
     return checkpoint;
   }
 
   async updateCheckpoint(id: string, action: "confirm" | "deny"): Promise<Checkpoint | undefined> {
-    const checkpoint = this.checkpoints.get(id);
-    if (!checkpoint) {
+    const [existingCheckpoint] = await db.select().from(checkpoints).where(eq(checkpoints.id, id));
+    
+    if (!existingCheckpoint) {
       return undefined;
     }
 
-    const updatedCheckpoint: Checkpoint = {
-      ...checkpoint,
-      confirmations: action === "confirm" ? checkpoint.confirmations + 1 : checkpoint.confirmations,
-      denials: action === "deny" ? checkpoint.denials + 1 : checkpoint.denials,
-    };
+    const [updatedCheckpoint] = await db
+      .update(checkpoints)
+      .set({
+        confirmations: action === "confirm" 
+          ? existingCheckpoint.confirmations + 1 
+          : existingCheckpoint.confirmations,
+        denials: action === "deny" 
+          ? existingCheckpoint.denials + 1 
+          : existingCheckpoint.denials,
+      })
+      .where(eq(checkpoints.id, id))
+      .returning();
 
-    this.checkpoints.set(id, updatedCheckpoint);
     return updatedCheckpoint;
   }
 
   async deleteExpiredCheckpoints(): Promise<void> {
-    const now = new Date();
-    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     
-    for (const [id, checkpoint] of this.checkpoints.entries()) {
-      if (checkpoint.reportedAt < twentyFourHoursAgo) {
-        this.checkpoints.delete(id);
-      }
-    }
+    await db
+      .delete(checkpoints)
+      .where(
+        gt(twentyFourHoursAgo, checkpoints.reportedAt)
+      );
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

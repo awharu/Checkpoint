@@ -27,11 +27,12 @@ Preferred communication style: Simple, everyday language.
 - **Error Handling**: Centralized error handling middleware
 
 ### Data Storage Solutions
-- **Database**: PostgreSQL with Drizzle ORM
+- **Database**: PostgreSQL with Drizzle ORM (Active)
 - **Database Provider**: Neon Database (serverless PostgreSQL)
 - **Schema Management**: Drizzle Kit for migrations and schema management
-- **Fallback Storage**: In-memory storage implementation for development/testing
+- **Storage Implementation**: DatabaseStorage class using Drizzle ORM
 - **Data Validation**: Zod schemas for type-safe data validation
+- **Connection**: Database configured via DATABASE_URL environment variable
 
 ## Key Components
 
