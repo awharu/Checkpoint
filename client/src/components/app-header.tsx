@@ -3,10 +3,11 @@ import { Button } from "@/components/ui/button";
 
 interface AppHeaderProps {
   onFilterClick: () => void;
+  onMenuClick: () => void;
   activeAlertsCount: number;
 }
 
-export function AppHeader({ onFilterClick, activeAlertsCount }: AppHeaderProps) {
+export function AppHeader({ onFilterClick, onMenuClick, activeAlertsCount }: AppHeaderProps) {
   return (
     <header className="bg-white shadow-md relative z-50">
       <div className="flex items-center justify-between px-4 py-3">
@@ -28,6 +29,7 @@ export function AppHeader({ onFilterClick, activeAlertsCount }: AppHeaderProps) 
           <Button 
             variant="ghost" 
             size="icon"
+            onClick={onMenuClick}
             className="rounded-full hover:bg-gray-100"
           >
             <Menu className="h-5 w-5 text-gray-600" />

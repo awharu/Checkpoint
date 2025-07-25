@@ -5,12 +5,14 @@ import { MapContainerComponent } from "@/components/map-container";
 import { ReportSheet } from "@/components/report-sheet";
 import { FilterSheet, type FilterOptions } from "@/components/filter-sheet";
 import { AlertDetailSheet } from "@/components/alert-detail-sheet";
+import { MenuSheet } from "@/components/menu-sheet";
 import type { Checkpoint } from "@shared/schema";
 
 export default function Home() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isAlertDetailOpen, setIsAlertDetailOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<Checkpoint | null>(null);
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [filters, setFilters] = useState<FilterOptions>({
@@ -122,6 +124,7 @@ export default function Home() {
     <div className="min-h-screen bg-surface">
       <AppHeader 
         onFilterClick={() => setIsFilterOpen(true)}
+        onMenuClick={() => setIsMenuOpen(true)}
         activeAlertsCount={filteredCheckpoints.length}
       />
       
@@ -148,6 +151,11 @@ export default function Home() {
         isOpen={isAlertDetailOpen}
         onClose={() => setIsAlertDetailOpen(false)}
         checkpoint={selectedCheckpoint}
+      />
+
+      <MenuSheet
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
       />
     </div>
   );

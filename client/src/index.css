@@ -134,6 +134,15 @@
   }
 }
 
+@keyframes slide-in-from-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
 .animate-in {
   animation-duration: 300ms;
   animation-timing-function: ease-out;
@@ -142,4 +151,8 @@
 
 .slide-in-from-bottom {
   animation-name: slide-in-from-bottom;
+}
+
+.slide-in-from-right {
+  animation-name: slide-in-from-right;
 }
