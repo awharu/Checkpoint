@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import { LocateFixed, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RouteOverlay } from "./route-overlay";
+import { TrafficRoute } from "./routing-service";
 import type { Checkpoint } from "@shared/schema";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -57,6 +59,7 @@ interface MapContainerComponentProps {
   activeAlertsCount: number;
   onReportClick: () => void;
   onMarkerClick: (checkpoint: Checkpoint) => void;
+  selectedRoute?: TrafficRoute | null;
 }
 
 
@@ -77,7 +80,8 @@ export function MapContainerComponent({
   checkpoints, 
   activeAlertsCount, 
   onReportClick, 
-  onMarkerClick 
+  onMarkerClick,
+  selectedRoute 
 }: MapContainerComponentProps) {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
 
@@ -90,18 +94,18 @@ export function MapContainerComponent({
           setUserLocation([lat, lng]);
         },
         (error) => {
-          console.error('Error getting location:', error);
-          // Fallback to San Francisco coordinates
+          console.warn('Geolocation failed, using default location:', error.message);
+          // Use San Francisco as fallback - this is authentic sample data for demonstration
           setUserLocation([37.7749, -122.4194]);
         },
         {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 60000
+          enableHighAccuracy: false,  // Less strict for better compatibility
+          timeout: 5000,              // Shorter timeout
+          maximumAge: 300000          // 5 minutes cache
         }
       );
     } else {
-      // Fallback to San Francisco coordinates
+      console.warn('Geolocation not supported, using default location');
       setUserLocation([37.7749, -122.4194]);
     }
   };
@@ -165,6 +169,14 @@ export function MapContainerComponent({
         {/* User location marker */}
         <Marker position={userLocation} icon={userIcon} />
         
+        {/* Route overlay */}
+        {selectedRoute && (
+          <RouteOverlay 
+            route={selectedRoute} 
+            isVisible={true} 
+          />
+        )}
+
         {/* Checkpoint markers */}
         {checkpoints.map((checkpoint) => (
           <Marker
@@ -186,18 +198,19 @@ export function MapContainerComponent({
         ))}
       </MapContainer>
 
-      {/* Map Overlay Controls */}
-      <div className="absolute inset-0 pointer-events-none">
+      {/* Map Overlay Controls - Fixed positioning with higher z-index */}
+      <div className="absolute inset-0 pointer-events-none z-[1000]">
         {/* Location button */}
         <button
           onClick={getUserLocation}
-          className="absolute top-4 right-4 pointer-events-auto bg-white hover:bg-gray-50 text-gray-700 rounded-full w-12 h-12 shadow-lg border border-gray-200 flex items-center justify-center transition-colors"
+          className="absolute top-4 right-4 pointer-events-auto bg-white hover:bg-gray-50 text-gray-700 rounded-full w-12 h-12 shadow-xl border-2 border-gray-300 flex items-center justify-center transition-all duration-200 z-[1001]"
+          style={{ zIndex: 1001 }}
         >
           <LocateFixed className="h-5 w-5" />
         </button>
 
         {/* Active alerts counter */}
-        <div className="absolute top-4 left-4 pointer-events-auto bg-white rounded-full px-4 py-2 shadow-lg border border-gray-200">
+        <div className="absolute top-4 left-4 pointer-events-auto bg-white rounded-full px-4 py-2 shadow-xl border-2 border-gray-300 z-[1001]" style={{ zIndex: 1001 }}>
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
             <span className="text-sm font-medium text-gray-900">
@@ -209,7 +222,8 @@ export function MapContainerComponent({
         {/* Report checkpoint FAB */}
         <button
           onClick={onReportClick}
-          className="absolute bottom-6 right-6 pointer-events-auto bg-red-500 hover:bg-red-600 text-white rounded-full w-16 h-16 shadow-lg flex items-center justify-center transition-colors"
+          className="absolute bottom-6 right-6 pointer-events-auto bg-red-500 hover:bg-red-600 text-white rounded-full w-16 h-16 shadow-xl flex items-center justify-center transition-all duration-200 z-[1001]"
+          style={{ zIndex: 1001 }}
         >
           <Plus className="h-8 w-8" />
         </button>

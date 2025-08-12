@@ -6,6 +6,9 @@ import { ReportSheet } from "@/components/report-sheet";
 import { FilterSheet, type FilterOptions } from "@/components/filter-sheet";
 import { AlertDetailSheet } from "@/components/alert-detail-sheet";
 import { MenuSheet } from "@/components/menu-sheet";
+import { DestinationSearch } from "@/components/destination-search";
+import { RoutePanel } from "@/components/route-panel";
+import { useRouting, RoutePoint, TrafficRoute } from "@/components/routing-service";
 import type { Checkpoint } from "@shared/schema";
 
 export default function Home() {
@@ -13,13 +16,19 @@ export default function Home() {
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isAlertDetailOpen, setIsAlertDetailOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isDestinationSearchOpen, setIsDestinationSearchOpen] = useState(false);
+  const [isRoutePanelOpen, setIsRoutePanelOpen] = useState(false);
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<Checkpoint | null>(null);
+  const [selectedRoute, setSelectedRoute] = useState<TrafficRoute | null>(null);
+  const [destination, setDestination] = useState<RoutePoint | null>(null);
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [filters, setFilters] = useState<FilterOptions>({
     timeRange: "24h",
     alertTypes: ["dui", "speed", "general"],
     distance: 10
   });
+
+  const { routes, isLoading: isRoutingLoading, calculateRoutes, clearRoutes } = useRouting();
 
   const { data: checkpoints = [], isLoading } = useQuery<Checkpoint[]>({
     queryKey: ["/api/checkpoints"],
@@ -47,18 +56,18 @@ export default function Home() {
           setUserLocation([position.coords.latitude, position.coords.longitude]);
         },
         (error) => {
-          console.error('Error getting location:', error);
-          // Fallback to San Francisco coordinates
+          console.warn('Geolocation failed, using default location:', error.message);
+          // Use San Francisco as fallback - this represents the demo area with sample checkpoints
           setUserLocation([37.7749, -122.4194]);
         },
         {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 60000
+          enableHighAccuracy: false,  // Less strict for better compatibility
+          timeout: 5000,              // Shorter timeout  
+          maximumAge: 300000          // 5 minutes cache
         }
       );
     } else {
-      // Fallback to San Francisco coordinates
+      console.warn('Geolocation not supported, using default location');
       setUserLocation([37.7749, -122.4194]);
     }
   }, []);
@@ -110,6 +119,49 @@ export default function Home() {
     setIsAlertDetailOpen(true);
   };
 
+  const handleDestinationSelect = async (dest: RoutePoint) => {
+    setDestination(dest);
+    setIsDestinationSearchOpen(false);
+    
+    if (userLocation) {
+      const start: RoutePoint = {
+        latitude: userLocation[0],
+        longitude: userLocation[1],
+        address: "Your Location"
+      };
+      
+      // Convert filtered checkpoints to RoutePoints for avoidance calculation
+      const checkpointRoutePoints: RoutePoint[] = filteredCheckpoints.map(cp => ({
+        latitude: cp.latitude,
+        longitude: cp.longitude,
+        address: cp.address
+      }));
+      
+      await calculateRoutes(start, dest, checkpointRoutePoints, true);
+      setIsRoutePanelOpen(true);
+    }
+  };
+
+  const handleRouteSelect = (route: TrafficRoute) => {
+    setSelectedRoute(route);
+  };
+
+  const handleStartNavigation = (route: TrafficRoute) => {
+    // In a real app, this would integrate with navigation systems
+    alert(`Starting navigation via ${route.name}. This would integrate with your preferred navigation app.`);
+    setIsRoutePanelOpen(false);
+    clearRoutes();
+    setSelectedRoute(null);
+    setDestination(null);
+  };
+
+  const handleClearRoute = () => {
+    clearRoutes();
+    setSelectedRoute(null);
+    setDestination(null);
+    setIsRoutePanelOpen(false);
+  };
+
   const handleApplyFilters = (newFilters: FilterOptions) => {
     setFilters(newFilters);
   };
@@ -131,6 +183,9 @@ export default function Home() {
         onFilterClick={() => setIsFilterOpen(true)}
         onMenuClick={() => setIsMenuOpen(true)}
         activeAlertsCount={filteredCheckpoints.length}
+        onRouteClick={() => setIsDestinationSearchOpen(true)}
+        hasActiveRoute={selectedRoute !== null}
+        onClearRoute={handleClearRoute}
       />
       
       <MapContainerComponent
@@ -138,6 +193,7 @@ export default function Home() {
         activeAlertsCount={filteredCheckpoints.length}
         onReportClick={() => setIsReportOpen(true)}
         onMarkerClick={handleMarkerClick}
+        selectedRoute={selectedRoute}
       />
 
       <FilterSheet
@@ -161,6 +217,22 @@ export default function Home() {
       <MenuSheet
         isOpen={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
+      />
+
+      <DestinationSearch
+        isOpen={isDestinationSearchOpen}
+        onClose={() => setIsDestinationSearchOpen(false)}
+        onDestinationSelect={handleDestinationSelect}
+        userLocation={userLocation}
+      />
+
+      <RoutePanel
+        isOpen={isRoutePanelOpen}
+        onClose={() => setIsRoutePanelOpen(false)}
+        routes={routes}
+        selectedRoute={selectedRoute}
+        onRouteSelect={handleRouteSelect}
+        onStartNavigation={handleStartNavigation}
       />
     </div>
   );
