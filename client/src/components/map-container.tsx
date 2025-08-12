@@ -228,7 +228,7 @@ export function MapContainerComponent({
         {/* Report checkpoint FAB */}
         <button
           onClick={onReportClick}
-          className="absolute bottom-6 right-6 pointer-events-auto bg-red-500 hover:bg-red-600 text-white rounded-full w-16 h-16 shadow-xl flex items-center justify-center transition-all duration-200 z-[1001]"
+          className="absolute bottom-6 right-6 pointer-events-auto bg-red-500 hover:bg-red-600 text-white rounded-full w-16 h-16 shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95"
           style={{ zIndex: 1001 }}
           title="Report Checkpoint"
           data-testid="button-report-checkpoint"

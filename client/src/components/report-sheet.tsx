@@ -175,9 +175,9 @@ export function ReportSheet({ isOpen, onClose, userLocation }: ReportSheetProps)
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-60">
+    <div className="fixed inset-0 z-[2000]" style={{ zIndex: 2000 }}>
       <div className="absolute inset-0 bg-black bg-opacity-50" onClick={handleClose} />
-      <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl animate-in slide-in-from-bottom duration-300">
+      <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom duration-300">
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-medium text-gray-900">Report Checkpoint</h2>
