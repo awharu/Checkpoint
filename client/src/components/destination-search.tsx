@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, MapPin, Clock, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RoutePoint } from "./routing-service";
@@ -148,9 +148,11 @@ export function DestinationSearch({
   };
 
   // Initialize with popular destinations
-  if (isOpen && results.length === 0 && !query) {
-    searchDestinations('');
-  }
+  useEffect(() => {
+    if (isOpen && results.length === 0 && !query) {
+      searchDestinations('');
+    }
+  }, [isOpen, results.length, query]);
 
   if (!isOpen) return null;
 
