@@ -134,7 +134,7 @@ export default function Home() {
       const checkpointRoutePoints: RoutePoint[] = filteredCheckpoints.map(cp => ({
         latitude: cp.latitude,
         longitude: cp.longitude,
-        address: cp.address
+        address: cp.address || "Checkpoint Location"
       }));
       
       await calculateRoutes(start, dest, checkpointRoutePoints, true);
@@ -230,7 +230,7 @@ export default function Home() {
         isOpen={isRoutePanelOpen}
         onClose={() => setIsRoutePanelOpen(false)}
         routes={routes}
-        selectedRoute={selectedRoute}
+        selectedRoute={selectedRoute || undefined}
         onRouteSelect={handleRouteSelect}
         onStartNavigation={handleStartNavigation}
       />
