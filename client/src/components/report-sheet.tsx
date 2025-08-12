@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { X } from "lucide-react";
+import { useState, useEffect } from "react";
+import { X, MapPin, AlertTriangle, Zap, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,11 @@ export function ReportSheet({ isOpen, onClose, userLocation }: ReportSheetProps)
   const [type, setType] = useState<string>("");
   const [description, setDescription] = useState("");
   const [address, setAddress] = useState("");
+  const [currentLocation, setCurrentLocation] = useState<[number, number] | null>(userLocation);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(false);
+  const [customLocation, setCustomLocation] = useState(false);
+  const [customLat, setCustomLat] = useState("");
+  const [customLng, setCustomLng] = useState("");
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -45,13 +50,101 @@ export function ReportSheet({ isOpen, onClose, userLocation }: ReportSheetProps)
     },
   });
 
+  // Update current location when userLocation changes
+  useEffect(() => {
+    if (userLocation && !customLocation) {
+      setCurrentLocation(userLocation);
+    }
+  }, [userLocation, customLocation]);
+
+  const getCurrentLocation = () => {
+    setIsLoadingLocation(true);
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const newLocation: [number, number] = [position.coords.latitude, position.coords.longitude];
+          setCurrentLocation(newLocation);
+          setIsLoadingLocation(false);
+          toast({
+            title: "Location updated",
+            description: "Using your current location for the checkpoint report.",
+          });
+        },
+        (error) => {
+          console.warn('Geolocation failed:', error.message);
+          setIsLoadingLocation(false);
+          toast({
+            title: "Location unavailable",
+            description: "Please enter coordinates manually or try again.",
+            variant: "destructive",
+          });
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 60000
+        }
+      );
+    } else {
+      setIsLoadingLocation(false);
+      toast({
+        title: "Geolocation not supported",
+        description: "Please enter coordinates manually.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleCustomLocationToggle = () => {
+    setCustomLocation(!customLocation);
+    if (!customLocation) {
+      // Switching to custom mode, populate with current location if available
+      if (currentLocation) {
+        setCustomLat(currentLocation[0].toString());
+        setCustomLng(currentLocation[1].toString());
+      }
+    } else {
+      // Switching back to auto mode
+      setCustomLat("");
+      setCustomLng("");
+      setCurrentLocation(userLocation);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!type || !userLocation) {
+    if (!type) {
       toast({
-        title: "Error",
-        description: "Please select a checkpoint type and ensure location is available.",
+        title: "Checkpoint type required",
+        description: "Please select what type of checkpoint you're reporting.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    let finalLocation = currentLocation;
+    
+    if (customLocation) {
+      const lat = parseFloat(customLat);
+      const lng = parseFloat(customLng);
+      
+      if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        toast({
+          title: "Invalid coordinates",
+          description: "Please enter valid latitude (-90 to 90) and longitude (-180 to 180).",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      finalLocation = [lat, lng];
+    }
+
+    if (!finalLocation) {
+      toast({
+        title: "Location required",
+        description: "Please provide a location for the checkpoint report.",
         variant: "destructive",
       });
       return;
@@ -59,9 +152,9 @@ export function ReportSheet({ isOpen, onClose, userLocation }: ReportSheetProps)
 
     const data: InsertCheckpoint = {
       type,
-      latitude: userLocation[0],
-      longitude: userLocation[1],
-      address: address || "Current location",
+      latitude: finalLocation[0],
+      longitude: finalLocation[1],
+      address: address || (customLocation ? "Custom location" : "Current location"),
       description: description || undefined,
     };
 
@@ -72,6 +165,10 @@ export function ReportSheet({ isOpen, onClose, userLocation }: ReportSheetProps)
     setType("");
     setDescription("");
     setAddress("");
+    setCustomLocation(false);
+    setCustomLat("");
+    setCustomLng("");
+    setCurrentLocation(userLocation);
     onClose();
   };
 
